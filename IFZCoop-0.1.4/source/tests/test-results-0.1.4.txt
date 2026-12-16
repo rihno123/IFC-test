@@ -1,0 +1,149 @@
+[1 join without password, both see the player list]
+  PASS  client joined
+  PASS  host lists 2 players
+  PASS  client got an id > 1
+  PASS  host sees the player leave
+[2 password]
+  PASS  wrong password refused  — The host refused the connection: wrong password
+  PASS  missing password refused  — The host refused the connection: wrong password
+  PASS  right password joins
+[3 version mismatch and full server]
+  PASS  different mod version refused with a clear reason  — The host refused the connection: host has IFZ Co-op 0.1.0, you have 0.0.9
+  PASS  2-player server refuses a 3rd  — The host refused the connection: server is full (2 players)
+  PASS  first player unaffected
+[4 chat both ways, rich text stripped]
+  PASS  host got client's message  — HostGuy: hi friend | bBob/b: hello size=99host/size
+  PASS  client got both messages  — HostGuy: hi friend | bBob/b: hello size=99host/size
+[5 save transfer: shared before join, byte-identical after unpack]
+  PASS  save received + SHA-256 verified
+  PASS  unpacked 5 files identical to the host's  — files=5
+  PASS  host is told it arrived
+[6 save shared AFTER join, and re-shared mid-transfer]
+  PASS  exactly one save delivered  — count=1
+  PASS  it's the NEW save
+[7 malicious pack paths are refused and nothing escapes]
+  PASS  '../escape.txt' refused
+  PASS  'a/../../escape.txt' refused
+  PASS  'C:/x.txt' refused
+  PASS  '/abs.txt' refused
+  PASS  'ok/CON.txt' refused
+  PASS  'a\b.txt' refused
+[8 connect failures are fast and explained]
+  PASS  closed port: refused quickly with a hint  — 11 ms: Couldn't connect: the host's PC answered but refused the connection: nothing is listening on that port (is the host actually hosting, on the same port?)
+  PASS  silent address: gives up within ~8 s  — 5 ms: Couldn't connect: the host's PC answered but refused the connection: nothing is listening on that port (is the host actually hosting, on the same port?)
+[9 garbage and slow clients don't hurt the host]
+  PASS  real players still join
+  PASS  first player still connected
+  PASS  host shows 3 players (garbage/silent not counted)  — HostGuy#1,Friend#2,Second#3
+[10 a frozen game isn't kicked; host stop is reported]
+  PASS  still connected after a 6 s freeze
+  PASS  client told the host stopped  — Disconnected: host stopped
+[11 verdicts name the right cause (and don't assume a firewall)]
+  PASS  own address
+  PASS  no route
+  PASS  Hamachi target routed via LAN
+  PASS  refused -> host not hosting
+  PASS  ping ok + timeout lists causes, not just firewall  — The host's PC answers ping, but port 27600 gets no reply. Either the host isn't hosting right now, or something on the host's PC drops connections to that port (Windows Firewall rules or network-filtering software). Ask the host to run the connection test on their PC.
+  PASS  no ping + timeout gives an ordered checklist  — No reply at all (no ping, no port). Check in this order: (1) the host is hosting right now and the address is theirs; (2) the host shows online/green in Hamachi on your PC; (3) something on the host's PC drops incoming traffic (firewall rules or network-filtering software). The host's own connection test checks (3).
+  PASS  TCP ok + Challenge -> SUCCESS
+  PASS  TCP ok, no Challenge -> application problem, explicitly not firewall  — NETWORK OK, APPLICATION PROBLEM: TCP reached port 27600, but no co-op Challenge within 5 s. This is not a firewall problem.
+  PASS  TCP ok, other protocol -> version mismatch
+[12 connection test: host role and joiner role]
+  PASS  host report: co-op host answers on 127.0.0.1 (TCP + Challenge)  —   127.0.0.1:41997 in game → TCP connected in 0 ms, co-op server answered in 1 ms (host 'HostGuy', protocol 2)
+  PASS  host report has a verdict
+  PASS  joiner pointing at own PC is told so
+  PASS  bad address explained  —   The address is not valid. Copy it exactly from the host's window (e.g. 25.x.x.x).
+    --- sample host report ---
+    | === IFZ Co-op connection test — 2026-12-16 00:25:28 (read-only, changes nothing) ===
+    | Mod 0.1.0, protocol 2, port 41997, role: HOST (hosting now)
+    | OS: Unix 6.18.44.1782
+    | 
+    | --- Network adapters on this PC ---
+    |   eth0 — eth0 — Up — 192.0.2.2
+    |   (no Hamachi adapter found on this PC)
+    | 
+    | --- Running software that often filters network traffic ---
+    |   none of the known ones (NetLimiter, GlassWire, simplewall, TinyWall, Windows Firewall Control, Portmaster, AdGuard, VPN kill switches, third-party antivirus firewalls…)
+    | 
+    | --- Does this PC's co-op host answer? (inside the game, then from a separate process) ---
+    |   127.0.0.1:41997 in game → TCP connected in 0 ms, co-op server answered in 1 ms (host 'HostGuy', protocol 2)
+    |   192.0.2.2:41997 in game → TCP connected in 0 ms, co-op server answered in 0 ms (host 'HostGuy', protocol 2)
+[13 connect trace and log file]
+  PASS  trace shows target, route and the exact socket error  — [connect] J16 target 127.0.0.1:42223, name 'Friend', password none, mod 0.1.0, protocol 2 | [stage] J16 TCP_CONNECTING +1ms to 127.0.0.1:42223 from local 127.0.0.1, timeout 7999 ms | [stage] J16 TCP_FAILED +2ms 127.0.0.1:42223 after 1 ms: ConnectionRefused (111): Connection refused
+  PASS  log file has timestamped lines
+  PASS  previous session kept as .prev.log
+[14 host verdicts, including the case from your friend's 0.1.3 log]
+  PASS  own addresses dropped for every program -> BLOCKED FOR ALL PROGRAMS (not 'looks ready', not 'it's Windows Firewall')  — BLOCKED FOR ALL PROGRAMS: connections from this PC to its own address(es) 25.28.3.150 (Hamachi), 192.168.1.211 on port 27600 are dropped, even from outside the game. Windows Firewall normally doesn't filter a PC's connections to itself, so this usually points to network-filtering software or a driver (VPN, network optimiser, third-party firewall). None of the known filtering programs was detected; check the system tray and installed programs.
+  PASS  other programs get in, game doesn't -> BLOCKED FOR THE GAME ONLY  — BLOCKED FOR THE GAME ONLY: other programs can reach port 27600 on 25.28.3.150 (Hamachi), but the game's own connections can't. Something filters traffic per application, e.g. a third-party firewall, network-filtering or VPN software. None of the known filtering programs was detected; check the system tray and installed programs.
+  PASS  names detected filtering software
+  PASS  block rule reported for an administrator, and the mod says it won't delete it  — READY: the co-op host answers on every address of this PC (127.0.0.1 and 25.28.3.150). Note: this self-test can't prove that OTHER PCs get through; Windows Firewall applies to them, not to this self-test. FINDING: Windows Firewall has enabled inbound BLOCK rule(s) for this game: 'infection free zone' (profiles Public). Block rules win over allow rules. The mod does not delete them; an administrator can review them in Windows Defender Firewall > Advanced settings > Inbound Rules.
+  PASS  'block all incoming connections' detected
+  PASS  not hosting wins
+  PASS  self-test passing doesn't claim others can connect; missing rule flagged  — READY: the co-op host answers on every address of this PC (127.0.0.1 and 25.28.3.150). Note: this self-test can't prove that OTHER PCs get through; Windows Firewall applies to them, not to this self-test. | FINDING: no IFZ Co-op firewall rule. Other PCs may be blocked by Windows Firewall even though this self-test passes. Press ADD CO-OP FIREWALL RULE.
+[15 firewall scripts: narrow, reversible, never touch other rules]
+  PASS  exe path quoted for PowerShell (apostrophe doubled)
+  PASS  rule is scoped: program + TCP port + Domain,Private + LocalSubnet + our group
+  PASS  Public only when asked
+  PASS  no BLOCK rule deletion anywhere
+  PASS  every removal targets only our group or our legacy names (without a group)  —   Get-NetFirewallRule -Group 'IFZ Co-op' -ErrorAction SilentlyContinue | Remove-NetFirewallRule |   foreach ($n in @('IFZ Co-op', 'IFZ Co-op ping', 'IFZ Co-op game')) { Get-NetFirewallRule -DisplayName $n -ErrorAction SilentlyContinue | Where-Object { -not $_.Group } | Remove-NetFirewallRule } |   Get-NetFirewallRule -Group 'IFZ Co-op' -ErrorAction SilentlyContinue | Remove-NetFirewallRule |   foreach ($n in @('IFZ Co-op', 'IFZ Co-op ping', 'IFZ Co-op game')) { Get-NetFirewallRule -DisplayName $n -ErrorAction SilentlyContinue | Where-Object { -not $_.Group } | Remove-NetFirewallRule }
+  PASS  inspection and outside probe are read-only
+  PASS  EncodedCommand round-trips exactly
+
+===== v0.1.4 regression tests (local loopback TCP only) =====
+[R1 delayed application-level handshake: host main thread stalls, client still progresses]
+  PASS  Challenge arrived without the host's main thread (sent by the accept thread)  — last stage HELLO_SENT
+  PASS  client still waiting, not failed  — Handshaking
+  PASS  join completes once the host resumes
+[R2 TCP connects but the application handshake fails — reported as such]
+  PASS  silent server -> HandshakeTimeout, message says TCP works  — HandshakeTimeout: Connected to 127.0.0.1:36897 (TCP works), but the co-op handshake didn't finish within 1 s (last step: HANDSHAKE_TIMEOUT). The network is fine; the host's game didn't answer in time: it may be frozen or loading, or a different program is using that port.
+  PASS  connection test: TCP connected but no co-op answer  — TCP connected in 0 ms, but NO co-op answer: connected, but no co-op Challenge within 1 s (host's game frozen or loading, or another program on this port)
+  PASS  closed right after accept -> TransportClosed  — TransportClosed: Connected to 127.0.0.1:37493, but the connection closed during the co-op handshake (last step: CLOSED): connection closed by the other side
+  PASS  old protocol Challenge -> ProtocolMismatch  — ProtocolMismatch: The host runs a different IFZ Co-op version (protocol 1, yours 2). Install the same version.
+  PASS  unknown message type -> BadData  — BadData: Disconnected: the host sent data this version doesn't understand (unexpected 200 from the host)
+[R3 cancelled connection attempts leave nothing behind]
+  PASS  cancel during handshake -> Cancelled  — Cancelled
+  PASS  the server sees the socket closed
+  PASS  20 rapid connect/cancel cycles: nobody stays joined  — HostGuy#1
+  PASS  threads and sockets back to baseline  — threads 0 (baseline 0), sockets 0 (baseline 0)
+[R4 host shutdown while connections are being accepted]
+  PASS  Dispose during accepts doesn't throw
+  PASS  every accepted socket is closed by the host  — 30/30
+  PASS  the port can be hosted on again
+  PASS  threads and sockets back to baseline  — threads 0, sockets 0
+[R5 host shutdown while the save is still being packed]
+  PASS  packing started
+  PASS  no orphaned .pack file once packing finishes
+[R6 repeated host and join cycles on the same port]
+  PASS  15/15 cycles: host, join, chat, leave, stop  — 15/15
+  PASS  no leaked threads or sockets  — threads 0, sockets 0
+[R7 slow client: bounded memory, others unaffected, dropped if it never reads]
+  PASS  save transfer to a non-reading client stays paced (≤ ~2.3 MB queued)  — 2097288 bytes
+  PASS  another player joins and chats normally meanwhile
+  PASS  non-reading client dropped once its send queue hits the limit  — HostGuy#1,Fast#3
+  PASS  fast client still connected
+[R8 backpressure: a flooding client can't grow the host's memory while its main thread stalls]
+  PASS  received-but-unprocessed data stays bounded (≤ 256 KB + 1 frame)  — 262235 bytes pending, 15495 messages written by the client
+  PASS  backlog drains once the host polls again  — chats processed 6318
+[R9 excessive pending connections and connection floods]
+  PASS  pending handshakes capped at 6  — joined=0 pending=6 open=6 inPending=0 outQueued=0
+  PASS  the extra connections are refused with a clear 'Busy' reason  — 6 refused
+  PASS  a real player joins once the flood is gone
+  PASS  per-address rate limit: 8 rapid connections with a limit of 5 -> 3 refused  — 3 refused
+[R10 malformed messages are contained]
+  PASS  zero-length frame: that connection is closed
+  PASS  frame bigger than 1 MB: that connection is closed
+  PASS  Chat before Hello: that connection is closed
+  PASS  truncated Hello: that connection is closed
+  PASS  Hello claiming a 1 GB name: that connection is closed
+  PASS  unknown type after joining: that connection is closed
+  PASS  truncated SaveResult after joining: that connection is closed
+  PASS  the host and the good player keep working  — HostGuy#1,Good#2
+[R11 connection cleanup: threads, sockets and partial downloads]
+  PASS  3 players joined, a download is in progress  — seen 2097152
+  PASS  host sees all 3 leave
+  PASS  partial downloads deleted
+  PASS  threads and sockets back to baseline  — threads 0 (baseline 0), sockets 0 (baseline 0)
+[R12 wrong-password lockout per address]
+  PASS  after 3 wrong passwords even the right one is refused for a while  — Closed TooManyAttempts The host refused the connection: too many wrong passwords from 127.0.0.1; wait 60 s
+
+103 passed, 0 failed
